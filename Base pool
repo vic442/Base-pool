@@ -1,0 +1,37 @@
+const { ethers } = require("hardhat");
+
+async function main() {
+  // 1. Addresses on Base Mainnet
+  const ROUTER_ADDRESS = "0xcF77a3Ba9A5CA399B7c97c74d54e5b1Beb874E44"; // Aerodrome Router
+  const TOKEN_A = "0x..."; // Your Token Address
+  const WETH = "0x4200000000000000000000000000000000000006"; // Base WETH
+
+  const [deployer] = await ethers.getSigners();
+  const router = await ethers.getContractAt("IRouter", ROUTER_ADDRESS);
+
+  console.log("Creating the first pool and adding liquidity...");
+
+  // 2. Approve the Router to spend your tokens
+  const tokenA = await ethers.getContractAt("IERC20", TOKEN_A);
+  await tokenA.approve(ROUTER_ADDRESS, ethers.parseEther("1000"));
+
+  // 3. Add Liquidity (This creates the pool automatically if it's the first deposit)
+  // Parameters: tokenA, tokenB, stable(bool), amountA, amountB, minA, minB, to, deadline
+  await router.addLiquidityETH(
+    TOKEN_A,
+    false, // Volatile pool (standard for most tokens)
+    ethers.parseEther("1000"), // Amount of Token A
+    0, // min amount A
+    0, // min amount ETH
+    deployer.address,
+    Math.floor(Date.now() / 1000) + 60 * 10 // 10 minute deadline
+    { value: ethers.parseEther("0.1") } // Adding 0.1 ETH
+  );
+
+  console.log("The pool is live! You are the first liquidity provider.");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
